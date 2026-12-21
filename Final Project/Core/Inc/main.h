@@ -79,12 +79,16 @@ void Error_Handler(void);
 #define T_SWDIO_GPIO_Port GPIOA
 #define T_SWCLK_Pin GPIO_PIN_14
 #define T_SWCLK_GPIO_Port GPIOA
-#define T_SWO_Pin GPIO_PIN_3
-#define T_SWO_GPIO_Port GPIOB
+#define RFID_RST_Pin GPIO_PIN_3
+#define RFID_RST_GPIO_Port GPIOB
 #define RESET_BTN_Pin GPIO_PIN_4
 #define RESET_BTN_GPIO_Port GPIOB
+#define RESET_BTN_EXTI_IRQn EXTI4_IRQn
 #define START_BTN_Pin GPIO_PIN_5
 #define START_BTN_GPIO_Port GPIOB
+#define START_BTN_EXTI_IRQn EXTI9_5_IRQn
+#define RFID_CS_Pin GPIO_PIN_6
+#define RFID_CS_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
