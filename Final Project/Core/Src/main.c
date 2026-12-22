@@ -177,6 +177,13 @@ uint8_t buzzerPlaying = 0;
 
 uint32_t noteStartTime = 0;
 
+const uint8_t user1UID[4] = {0x43, 0x58, 0xA5, 0x36};
+const uint8_t user2UID[4] = {0xCD, 0xC8, 0x50, 0x06};
+
+uint8_t currentUser = 0;
+
+float userTotalWater[2] = {0};
+char userLastDrink[2][24] = {0};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -450,7 +457,6 @@ void OLED_Update(void)
     }
 }
 
-
 void OLED_Init(void)
 {
     HAL_Delay(100);
@@ -636,7 +642,18 @@ void OLED_ShowStatus(void)
         return;
     }
 
-    OLED_Print(0, 0, "SMART HYDRATION", 1);
+    if (currentUser == 0)
+    {
+        OLED_Print(0, 0, "SCAN RFID CARD", 1);
+    }
+    else
+    {
+        snprintf(text, sizeof(text),
+                 "USER %u HYDRATION",
+                 (unsigned int)currentUser);
+
+        OLED_Print(0, 0, text, 1);
+    }
 
     snprintf(
         text,
@@ -1096,6 +1113,7 @@ void Show_Status(void)
 
 void Reset_Challenge(void)
 {
+	currentUser = 0;
     state = IDLE;
 
     waterAmount = 0.0f;
@@ -1133,6 +1151,11 @@ void Start_TimerInterval(void)
 
 void Start_Challenge(void)
 {
+	if (currentUser == 0)
+	{
+	    UART_Send("SCAN RFID CARD FIRST\r\n");
+	    return;
+	}
     if (!hxCalibrated)
     {
         UART_Send("CALIBRATE HX711 FIRST\r\n");
@@ -1215,6 +1238,85 @@ void Update_Timer(void)
 // 9. 實際飲水量計算
 // ========================================
 
+void Record_UserDrink(float amount)
+{
+    if (currentUser < 1 || currentUser > 2)
+        return;
+
+    uint8_t index = currentUser - 1;
+    uint8_t data[7];
+    char msg[100];
+
+    /* 累積個人飲水量 */
+    userTotalWater[index] += amount;
+
+    /* 讀取 DS3231 RTC 時間 */
+    if (HAL_I2C_Mem_Read(
+            &hi2c1,
+            DS3231_ADDR,
+            0x00,
+            I2C_MEMADD_SIZE_8BIT,
+            data,
+            7,
+            100) == HAL_OK)
+    {
+        uint8_t sec =
+            RTC_BCDToDec(data[0] & 0x7F);
+
+        uint8_t min =
+            RTC_BCDToDec(data[1] & 0x7F);
+
+        uint8_t hour;
+
+        if (data[2] & 0x40)
+        {
+            hour =
+                RTC_BCDToDec(data[2] & 0x1F) % 12;
+
+            if (data[2] & 0x20)
+                hour += 12;
+        }
+        else
+        {
+            hour =
+                RTC_BCDToDec(data[2] & 0x3F);
+        }
+
+        uint8_t day =
+            RTC_BCDToDec(data[4] & 0x3F);
+
+        uint8_t month =
+            RTC_BCDToDec(data[5] & 0x1F);
+
+        uint8_t year =
+            RTC_BCDToDec(data[6]);
+
+        snprintf(userLastDrink[index],
+                 sizeof(userLastDrink[index]),
+                 "20%02u/%02u/%02u %02u:%02u:%02u",
+                 (unsigned int)year,
+                 (unsigned int)month,
+                 (unsigned int)day,
+                 (unsigned int)hour,
+                 (unsigned int)min,
+                 (unsigned int)sec);
+    }
+    else
+    {
+        strcpy(userLastDrink[index], "RTC ERROR");
+    }
+
+    snprintf(msg, sizeof(msg),
+             "USER %u TOTAL: %lumL\r\n"
+             "LAST DRINK: %s\r\n",
+             (unsigned int)currentUser,
+             (unsigned long)
+                 (userTotalWater[index] + 0.5f),
+             userLastDrink[index]);
+
+    UART_Send(msg);
+}
+
 void Update_Water(void)
 {
     if (state != RUNNING ||
@@ -1268,7 +1370,7 @@ void Update_Water(void)
     {
         // 水 1g 約等於 1mL
         waterAmount += difference;
-
+        Record_UserDrink(difference);
         snprintf(
             txBuffer,
             sizeof(txBuffer),
@@ -1331,6 +1433,31 @@ void Check_Result(void)
 // 11. UART 指令
 // ========================================
 
+void Show_UserRecords(void)
+{
+    char msg[100];
+
+    UART_Send("\r\nUSER RECORDS\r\n");
+    UART_Send("----------------------\r\n");
+
+    for (uint8_t i = 0; i < 2; i++)
+    {
+        snprintf(msg, sizeof(msg),
+                 "USER %u\r\n"
+                 "TOTAL: %lumL\r\n"
+                 "LAST: %s\r\n",
+                 (unsigned int)(i + 1),
+                 (unsigned long)
+                     (userTotalWater[i] + 0.5f),
+                 userLastDrink[i][0] != '\0'
+                     ? userLastDrink[i]
+                     : "NO RECORD");
+
+        UART_Send(msg);
+        UART_Send("----------------------\r\n");
+    }
+}
+
 void Process_UART(void)
 {
     if (HAL_UART_Receive(
@@ -1367,6 +1494,11 @@ void Process_UART(void)
         case 'P':
         case 'p':
             Show_Status();
+            break;
+
+        case 'U':
+        case 'u':
+            Show_UserRecords();
             break;
 
         default:
@@ -1616,6 +1748,49 @@ uint8_t RC522_ReadUID(uint8_t *uid)
 }
 
 
+
+void RFID_IdentifyUser(uint8_t *uid)
+{
+    uint8_t newUser = 0;
+
+    if (memcmp(uid, user1UID, 4) == 0)
+    {
+        newUser = 1;
+    }
+    else if (memcmp(uid, user2UID, 4) == 0)
+    {
+        newUser = 2;
+    }
+    else
+    {
+        UART_Send("UNKNOWN CARD\r\n");
+        return;
+    }
+
+    if (newUser == currentUser)
+        return;
+
+    if (state != IDLE)
+    {
+        UART_Send("USER LOCKED - RESET FIRST\r\n");
+        return;
+    }
+
+    currentUser = newUser;
+
+    if (currentUser == 1)
+    {
+        UART_Send("LOGIN: USER 1\r\n");
+    }
+    else
+    {
+        UART_Send("LOGIN: USER 2\r\n");
+    }
+
+    OLED_ShowStatus();
+}
+
+
 /* 定期檢查磁扣 */
 void RFID_Update(void)
 {
@@ -1644,7 +1819,7 @@ void RFID_Update(void)
                      rfidUID[2], rfidUID[3]);
 
             UART_Send(msg);
-
+            RFID_IdentifyUser(rfidUID);
             for (uint8_t i = 0; i < 4; i++)
             {
                 lastUID[i] = rfidUID[i];
@@ -1732,6 +1907,7 @@ int main(void)
   UART_Send("S: START/PAUSE\r\n");
   UART_Send("R: RESET\r\n");
   UART_Send("P: SHOW STATUS\r\n");
+  UART_Send("U: USER RECORDS\r\n");
   UART_Send("----------------------\r\n");
 
   Reset_Challenge();
@@ -1755,6 +1931,7 @@ int main(void)
           resetFlag = 0;
           startFlag = 0;
           Reset_Challenge();
+          OLED_ShowStatus();
       }
 
       // START 按鈕
@@ -1762,6 +1939,7 @@ int main(void)
       {
           startFlag = 0;
           Start_Challenge();
+          OLED_ShowStatus();
       }
 
       // 更新倒數計時
@@ -1795,6 +1973,7 @@ int main(void)
       // 飲水量或狀態改變時才輸出
       Report_OnChange();
       RFID_Update();
+
     }
   /* USER CODE END 3 */
 }
