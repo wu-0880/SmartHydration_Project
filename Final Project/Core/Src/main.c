@@ -37,6 +37,9 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define DS3231_ADDR (0x68 << 1)
+#define EEPROM_ADDR (0x57 << 1)
+#define EEPROM_MAGIC 0x48594452U
+#define EEPROM_PAGE_SIZE 32U
 #define RC522_CS_PORT    GPIOB
 #define RC522_CS_PIN     GPIO_PIN_6
 
@@ -342,7 +345,144 @@ void UART_Send(const char *message)
         100
     );
 }
+// ========================================
+// EEPROM 永久儲存飲水紀錄
+// ========================================
 
+typedef struct
+{
+    uint32_t magic;
+    float totalWater[2];
+    char lastDrink[2][24];
+} EEPROM_Record;
+
+
+// EEPROM 寫入
+uint8_t EEPROM_Write(uint16_t address,
+                     uint8_t *data,
+                     uint16_t size)
+{
+    while (size > 0)
+    {
+        uint16_t chunk =
+            EEPROM_PAGE_SIZE -
+            (address % EEPROM_PAGE_SIZE);
+
+        if (chunk > size)
+            chunk = size;
+
+        if (HAL_I2C_Mem_Write(
+                &hi2c1,
+                EEPROM_ADDR,
+                address,
+                I2C_MEMADD_SIZE_16BIT,
+                data,
+                chunk,
+                100) != HAL_OK)
+        {
+            return 0;
+        }
+
+        // 等待 EEPROM 完成內部寫入
+        HAL_Delay(10);
+
+        address += chunk;
+        data += chunk;
+        size -= chunk;
+    }
+
+    return 1;
+}
+
+
+// EEPROM 讀取
+uint8_t EEPROM_Read(uint16_t address,
+                    uint8_t *data,
+                    uint16_t size)
+{
+    return HAL_I2C_Mem_Read(
+        &hi2c1,
+        EEPROM_ADDR,
+        address,
+        I2C_MEMADD_SIZE_16BIT,
+        data,
+        size,
+        100) == HAL_OK;
+}
+
+
+// 保存兩位使用者的飲水紀錄
+void EEPROM_SaveRecords(void)
+{
+    EEPROM_Record record = {0};
+
+    record.magic = EEPROM_MAGIC;
+
+    memcpy(record.totalWater,
+           userTotalWater,
+           sizeof(userTotalWater));
+
+    memcpy(record.lastDrink,
+           userLastDrink,
+           sizeof(userLastDrink));
+
+    if (EEPROM_Write(
+            0x0000,
+            (uint8_t *)&record,
+            sizeof(record)))
+    {
+        UART_Send("EEPROM SAVE OK\r\n");
+    }
+    else
+    {
+        UART_Send("EEPROM SAVE FAILED\r\n");
+    }
+}
+
+
+// 開機讀取飲水紀錄
+void EEPROM_LoadRecords(void)
+{
+    EEPROM_Record record = {0};
+
+    if (!EEPROM_Read(
+            0x0000,
+            (uint8_t *)&record,
+            sizeof(record)))
+    {
+        UART_Send("EEPROM READ FAILED\r\n");
+        return;
+    }
+
+    if (record.magic != EEPROM_MAGIC)
+    {
+        UART_Send("EEPROM NO RECORD\r\n");
+        return;
+    }
+
+    for (uint8_t i = 0; i < 2; i++)
+    {
+        if (!isfinite(record.totalWater[i]) ||
+            record.totalWater[i] < 0.0f ||
+            record.totalWater[i] > 100000000.0f)
+        {
+            UART_Send("EEPROM INVALID DATA\r\n");
+            return;
+        }
+
+        record.lastDrink[i][23] = '\0';
+    }
+
+    memcpy(userTotalWater,
+           record.totalWater,
+           sizeof(userTotalWater));
+
+    memcpy(userLastDrink,
+           record.lastDrink,
+           sizeof(userLastDrink));
+
+    UART_Send("EEPROM LOAD OK\r\n");
+}
 const char *Get_StateName(void)
 {
     switch (state)
@@ -1315,7 +1455,11 @@ void Record_UserDrink(float amount)
              userLastDrink[index]);
 
     UART_Send(msg);
+
+    // 將個人飲水紀錄保存至 EEPROM
+    EEPROM_SaveRecords();
 }
+
 
 void Update_Water(void)
 {
@@ -1870,7 +2014,24 @@ int main(void)
   MX_TIM6_Init();
   MX_TIM2_Init();
   MX_SPI1_Init();
+
   /* USER CODE BEGIN 2 */
+
+  if (HAL_I2C_IsDeviceReady(
+          &hi2c1,
+          EEPROM_ADDR,
+          3,
+          100) == HAL_OK)
+  {
+      UART_Send("EEPROM DETECTED\r\n");
+
+      EEPROM_LoadRecords();
+  }
+  else
+  {
+      UART_Send("EEPROM NOT FOUND\r\n");
+  }
+
   RC522_Init();
   HAL_UART_Transmit(
       &hlpuart1,
