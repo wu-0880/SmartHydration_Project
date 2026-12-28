@@ -612,7 +612,8 @@ RESET 僅重設本次挑戰及目前登入身分，不應清除兩位使用者�
 
 *圖 1：智慧飲水杯墊完整成品及硬體配置。*
 ![STM32CubeMX 腳位設定](docs/02_pin_configuration.png)
-<!-- ![STM32CubeMX 腳位設定](docs/cubemx.png) -->
+
+![STM32CubeMX 腳位設定](docs/cubemx.png)
 
 *圖 2：STM32CubeMX 各周邊功能及腳位配置。*
 
