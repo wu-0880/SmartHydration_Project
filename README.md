@@ -608,119 +608,29 @@ RESET 僅重設本次挑戰及目前登入身分，不應清除兩位使用者�
 
 ## **8. 實作照片：每張附一行圖說**
 
-### 第一次實作：專題方向與 STM32CubeMX 設定
+<!-- ![完整專題成品](docs/final.jpg) -->
 
-<!-- 上傳圖片後移除圖片語法外側的註解符號 -->
-
-<!-- ![系統電路接線圖](docs/circuit.png) -->
-
-*圖 1：智慧飲水杯墊系統完整電路接線圖。*
+*圖 1：智慧飲水杯墊完整成品及硬體配置。*
 
 <!-- ![STM32CubeMX 腳位設定](docs/cubemx.png) -->
 
-*圖 2：STM32CubeMX GPIO、I2C1、SPI1、UART 及 Timer 腳位配置。*
+*圖 2：STM32CubeMX 各周邊功能及腳位配置。*
 
-<!-- ![TIM6 設定](docs/tim6.png) -->
+<!-- ![RFID 使用者辨識](docs/user1.jpg) -->
 
-*圖 3：TIM6 倒數計時器及中斷參數設定。*
-
-<!-- ![Clock Configuration](docs/clock.png) -->
-
-*圖 4：STM32 系統時脈及周邊時脈設定。*
-
-<!-- ![TIM2 PWM 設定](docs/pwm.png) -->
-
-*圖 5：TIM2 PWM Channel 3 蜂鳴器輸出設定。*
-
-<!-- ![STM32CubeIDE 編譯結果](docs/build.png) -->
-
-*圖 6：STM32CubeIDE 專案建立及程式編譯結果。*
-
-### 第二次實作：基礎功能與重量感測
-
-<!-- ![OLED 顯示測試](docs/oled.jpg) -->
-
-*圖 7：SSD1306 OLED 顯示飲水量及剩餘時間。*
-
-<!-- ![UART 通訊測試](docs/uart.png) -->
-
-*圖 8：透過 Tera Term 測試 UART 資料傳輸及操作指令。*
-
-<!-- ![蜂鳴器測試](docs/buzzer.jpg) -->
-
-*圖 9：無源蜂鳴器及 TIM2 PWM 音效輸出測試。*
-
-<!-- ![HX711 接線](docs/hx711.jpg) -->
-
-*圖 10：HX711 模組與 Load Cell 重量感測器接線。*
-
-<!-- ![重量校正](docs/calibration.jpg) -->
-
-*圖 11：透過空載及已知重量進行重量感測器歸零及校正。*
-
-<!-- ![飲水量測試](docs/water_test.jpg) -->
-
-*圖 12：透過水杯拿起及放回前後的重量差計算飲水量。*
-
-### 第三次實作：RTC 與 RFID 模組整合
-
-<!-- ![DS3231 接線](docs/rtc.jpg) -->
-
-*圖 13：DS3231 RTC 與 OLED 共用 I2C1 匯流排。*
-
-<!-- ![RTC 時間測試](docs/rtc_test.png) -->
-
-*圖 14：透過 UART 確認 DS3231 日期及時間資料。*
-
-<!-- ![RC522 RFID 接線](docs/rfid.jpg) -->
-
-*圖 15：RC522 RFID 模組及 SPI1 通訊接線。*
-
-<!-- ![RFID UID 測試](docs/rfid_uid.png) -->
-
-*圖 16：成功讀取兩個 RFID 磁扣的 UID。*
-
-<!-- ![USER 1 OLED](docs/user1.jpg) -->
-
-*圖 17：感應第一個磁扣後，OLED 顯示 USER 1 HYDRATION。*
-
-<!-- ![USER 2 OLED](docs/user2.jpg) -->
-
-*圖 18：感應第二個磁扣後，OLED 顯示 USER 2 HYDRATION。*
-
-### 第四次實作：完整系統整合
-
-<!-- ![按鈕測試](docs/button.jpg) -->
-
-*圖 19：START 與 RESET 實體按鈕接線及外部中斷測試。*
-
-<!-- ![等待 RFID](docs/scan_rfid.jpg) -->
-
-*圖 20：系統等待使用者感應 RFID 磁扣。*
+*圖 3：透過 RFID 磁扣辨識使用者，並於 OLED 顯示登入身分。*
 
 <!-- ![挑戰進行畫面](docs/running.jpg) -->
 
-*圖 21：飲水挑戰進行中，OLED 顯示目前使用者、累積飲水量及剩餘時間。*
+*圖 4：飲水挑戰進行中，即時顯示飲水量及剩餘時間。*
 
 <!-- ![挑戰成功](docs/success.png) -->
 
-*圖 22：達成飲水目標後，系統顯示 SUCCESS。*
-
-<!-- ![挑戰失敗](docs/fail.png) -->
-
-*圖 23：倒數時間結束仍未達標，系統顯示 FAIL。*
+*圖 5：達成飲水目標，系統顯示 SUCCESS 並播放獎勵旋律。*
 
 <!-- ![個人飲水紀錄](docs/user_records.png) -->
 
-*圖 24：透過 UART 指令 U 查詢兩位使用者的累積飲水量及最後飲水時間。*
-
-<!-- ![RESET 登出測試](docs/reset_rfid.jpg) -->
-
-*圖 25：按下 RESET 後，系統清除目前登入身分並等待重新感應。*
-
-<!-- ![完整專題成品](docs/final.jpg) -->
-
-*圖 26：智慧飲水杯墊完整硬體配置及實際操作環境。*
+*圖 6：透過 UART 查詢個人累積飲水量及最後飲水時間，並驗證 EEPROM 斷電保存功能。*
 
 ### 成果展示影片
 
