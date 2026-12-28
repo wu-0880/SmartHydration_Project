@@ -634,7 +634,7 @@ RESET 僅重設本次挑戰及目前登入身分，不應清除兩位使用者�
 
 ### 成果展示影片
 
-**Demo 影片連結：** https://www.youtube.com/shorts/tWL909HvPhw
+**Demo 影片連結：** https://youtube.com/shorts/zLJnY_VLcHo?si=2KDB_hF65vz6ZEwk
 
 影片展示內容：
 
