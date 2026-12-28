@@ -608,27 +608,27 @@ RESET 僅重設本次挑戰及目前登入身分，不應清除兩位使用者�
 
 ## **8. 實作照片：每張附一行圖說**
 
-![完整專題成品](docs/01_final_project.jpg)
+<img src="docs/01_final_project.jpg.jpg" width="600">
 
 *圖 1：智慧飲水杯墊完整成品及硬體配置。*
 
-![STM32CubeMX 腳位設定](docs/02_pin_configuration.png)
+<img src="docs/02_pin_configuration.png.jpg" width="600">
 
 *圖 2：STM32CubeMX 各周邊功能及腳位配置。*
 
-![RFID 使用者辨識](docs/03_rfid_login.jpg)
+<img src="docs/03_rfid_login.jpg.jpg" width="600">
 
 *圖 3：透過 RFID 磁扣辨識使用者，並於 OLED 顯示登入身分。*
 
-![挑戰進行畫面](docs/04_hydration_running.jpg)
+<img src="docs/04_hydration_running.jpg.jpg" width="600">
 
 *圖 4：飲水挑戰進行中，即時顯示飲水量及剩餘時間。*
 
-![挑戰成功](docs/05_hydration_success.jpg)
+<img src="docs/05_hydration_success.jpg.jpg" width="600">
 
 *圖 5：達成飲水目標，系統顯示 SUCCESS 並播放獎勵旋律。*
 
-![個人飲水紀錄](docs/06_user_records.png)
+<img src="docs/06_user_records.png.jpg" width="600">
 
 *圖 6：透過 UART 查詢個人累積飲水量及最後飲水時間，並驗證 EEPROM 斷電保存功能。*
 
